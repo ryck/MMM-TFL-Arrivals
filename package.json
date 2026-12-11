@@ -1,13 +1,14 @@
 {
   "name": "mmm-tfl-arrivals",
-  "version": "1.5.0",
-  "description": "MagicMirror 2 module to get arrivals predictions using TfL API.",
+  "version": "1.6.0",
+  "description": "MagicMirror² module to get arrivals predictions using TfL API.",
+  "type": "commonjs",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ryck/MMM-TFL-Arrivals"
   },
   "keywords": [
-    "magic mirror",
+    "magicmirror",
     "smart mirror",
     "transport",
     "london",
@@ -16,17 +17,21 @@
     "module"
   ],
   "author": "Ricardo Gonzalez",
-  "contributors": [
-    "https://github.com/ryck/MMM-TFL-Arrivals/graphs/contributors"
-  ],
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/ryck/MMM-TFL-Arrivals/issues"
   },
   "homepage": "https://github.com/ryck/MMM-TFL-Arrivals#readme",
-  "dependencies": {
+  "scripts": {
+    "lint": "eslint",
+    "lint:fix": "eslint --fix"
   },
   "engines": {
     "node": ">=21.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
   }
 }

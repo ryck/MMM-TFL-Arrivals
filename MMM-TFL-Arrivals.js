@@ -1,11 +1,10 @@
-/* Magic Mirror Module: MMM-TFL-Arrivals
+/* MagicMirror² Module: MMM-TFL-Arrivals
  * By Ricardo Gonzalez https://github.com/ryck/MMM-TFL-Arrivals
  * MIT Licensed.
  */
 Module.register("MMM-TFL-Arrivals", {
   defaults: {
-    app_id: "",
-    app_key: "",
+    app_key: "", // Optional: raises TfL's rate limit
     naptanId: "", // StopPoint id
     updateInterval: 60 * 1 * 1000, // Every minute
     animationSpeed: 2000,
@@ -26,63 +25,44 @@ Module.register("MMM-TFL-Arrivals", {
     this.apiBase = "https://api.tfl.gov.uk/StopPoint/";
     this.loaded = false;
     this.buses = {};
-    this.scheduleUpdate(this.config.initialLoadDelay);
+    this.stopName = null;
     this.updateTimer = null;
-    this.url = encodeURI(
-      this.apiBase + this.config.naptanId + "/arrivals" + this.getParams()
-    );
-    if (this.config.debug) {
-      Log.info(this.url);
-    }
-    this.updateBusInfo();
+    this.url =
+      this.apiBase +
+      encodeURIComponent(String(this.config.naptanId).trim()) +
+      "/arrivals" +
+      this.getParams();
+    this.scheduleUpdate(this.config.initialLoadDelay);
   },
   // updateBusInfo
   updateBusInfo: function () {
-    this.sendSocketNotification("GET_TFL_ARRIVALS_DATA", { url: this.url });
+    this.sendSocketNotification("GET_TFL_ARRIVALS_DATA", {
+      url: this.url,
+      identifier: this.identifier,
+      debug: this.config.debug,
+    });
   },
   getStyles: function () {
     return ["MMM-TFL-Arrivals.css", "font-awesome.css"];
   },
-  // Define required scripts.
-  getScripts: function () {
-    return ["moment.js"];
-  },
-  //Define header for module.
+  //Define header for module: the configured header, or the stop name if none is set.
   getHeader: function () {
-    return this.config.header;
+    return this.data.header || this.stopName || "";
   },
   // Override dom generator.
   getDom: function () {
     const wrapper = document.createElement("div");
 
-    if (this.config.naptanId === "") {
-      wrapper.innerHTML =
-        "Please set the station naptan code: " + this.atcocode + ".";
-      wrapper.className = "dimmed light small";
-      return wrapper;
-    }
-
-    if (this.config.app_id === "") {
-      wrapper.innerHTML = "Please set the application ID: " + this.app_id + ".";
-      wrapper.className = "dimmed light small";
-      return wrapper;
-    }
-
-    if (this.config.app_key === "") {
-      wrapper.innerHTML =
-        "Please set the application key: " + this.app_key + ".";
+    if (!this.config.naptanId) {
+      wrapper.textContent = "Please set the StopPoint id (naptanId).";
       wrapper.className = "dimmed light small";
       return wrapper;
     }
 
     if (!this.loaded) {
-      wrapper.innerHTML = "Loading bus arrival predictions...";
+      wrapper.textContent = "Loading bus arrival predictions...";
       wrapper.className = "dimmed light small";
       return wrapper;
-    }
-
-    if (this.buses.data !== null) {
-      this.config.header = this.buses.data[0].stopName;
     }
 
     //Dump bus data
@@ -117,25 +97,30 @@ Module.register("MMM-TFL-Arrivals", {
         switch (bus.modeName) {
           case "bus":
             routeCell.className += " bus";
-            icon = '<i class="fas fa-bus"></i>';
+            icon = "fa-bus";
             break;
           case "tube":
             routeCell.className += " tube";
-            icon = '<i class="fas fa-subway"></i>';
+            icon = "fa-subway";
             break;
         }
-        routeCell.innerHTML = icon + bus.routeName + " ";
+        if (icon) {
+          const iconElement = document.createElement("i");
+          iconElement.className = `fas ${icon}`;
+          routeCell.appendChild(iconElement);
+        }
+        routeCell.append(bus.routeName + " ");
         row.appendChild(routeCell);
 
         //Direction Info
         const directionCell = document.createElement("td");
         directionCell.className = "dest";
-        directionCell.innerHTML = bus.direction;
+        directionCell.textContent = bus.direction;
         row.appendChild(directionCell);
 
         //Time Tabled Departure
         const timeTabledCell = document.createElement("td");
-        let timeToStation = "";
+        let timeToStation;
         timeTabledCell.className = "timeTabled";
         if (bus.timeToStation < 60) {
           timeToStation = "Due";
@@ -150,15 +135,16 @@ Module.register("MMM-TFL-Arrivals", {
           }
         }
 
-        timeTabledCell.innerHTML = timeToStation;
+        timeTabledCell.textContent = timeToStation;
         row.appendChild(timeTabledCell);
 
         if (this.config.fade && this.config.fadePoint < 1) {
           if (this.config.fadePoint < 0) {
             this.config.fadePoint = 0;
           }
-          const startingPoint = this.buses.data.length * this.config.fadePoint;
-          const steps = this.buses.data.length - startingPoint;
+          // Fade over the rows actually shown (limit), not every arrival returned
+          const startingPoint = counter * this.config.fadePoint;
+          const steps = counter - startingPoint;
           if (t >= startingPoint) {
             const currentStep = t - startingPoint;
             row.style.opacity = 1 - (1 / steps) * currentStep;
@@ -170,7 +156,7 @@ Module.register("MMM-TFL-Arrivals", {
       bustable.appendChild(row1);
 
       const messageCell = document.createElement("td");
-      messageCell.innerHTML = " " + this.buses.message + " ";
+      messageCell.textContent = this.buses.message;
       messageCell.className = "bright";
       row1.appendChild(messageCell);
 
@@ -178,7 +164,7 @@ Module.register("MMM-TFL-Arrivals", {
       bustable.appendChild(row2);
 
       const timeCell = document.createElement("td");
-      timeCell.innerHTML = " " + this.buses.timestamp + " ";
+      timeCell.textContent = this.buses.timestamp;
       timeCell.className = "bright";
       row2.appendChild(timeCell);
     }
@@ -191,9 +177,9 @@ Module.register("MMM-TFL-Arrivals", {
   /* processBuses(data)
    * Uses the received data to set the various values into a new array.
    */
-  processBuses: function (data) {
+  processBuses: function (data, error) {
     //Check we have data back from API
-    if (typeof data !== "undefined" && data !== null && data.length !== 0) {
+    if (Array.isArray(data) && data.length !== 0) {
       if (this.config.debug) {
         Log.info(data);
       }
@@ -202,7 +188,7 @@ Module.register("MMM-TFL-Arrivals", {
       //Define array of departure info
       this.buses.data = [];
       //Define timestamp of current data
-      this.buses.timestamp = moment().format("LLL");
+      this.buses.timestamp = this.formatTimestamp();
       //Define message holder
       this.buses.message = null;
 
@@ -240,11 +226,12 @@ Module.register("MMM-TFL-Arrivals", {
       this.buses.data.sort(function (a, b) {
         return a.timeToStation - b.timeToStation;
       });
+      this.stopName = this.buses.data[0].stopName;
     } else {
-      //No data returned - set error message
-      this.buses.message = "No data returned";
+      //No arrivals, or an error - set message
+      this.buses.message = error || "No arrivals at the moment";
       this.buses.data = null;
-      this.buses.timestamp = moment().format("LLL");
+      this.buses.timestamp = this.formatTimestamp();
       if (this.config.debug) {
         Log.error("No data returned");
         Log.error(this.buses);
@@ -256,13 +243,16 @@ Module.register("MMM-TFL-Arrivals", {
     this.updateDom(this.config.animationSpeed);
   },
   getParams: function () {
-    let params = "?";
-    params += "app_id=" + this.config.app_id;
-    params += "&app_key=" + this.config.app_key;
-    if (this.config.debug) {
-      Log.info(params);
+    if (!this.config.app_key) {
+      return "";
     }
-    return params;
+    return "?" + new URLSearchParams({ app_key: this.config.app_key });
+  },
+  formatTimestamp: function () {
+    return new Date().toLocaleString(config.locale ?? config.language, {
+      dateStyle: "long",
+      timeStyle: "short",
+    });
   },
   /* scheduleUpdate()
    * Schedule next update.
@@ -281,8 +271,9 @@ Module.register("MMM-TFL-Arrivals", {
   },
   // Process data returned
   socketNotificationReceived: function (notification, payload) {
-    if (notification === "TFL_ARRIVALS_DATA" && payload.url === this.url) {
-      this.processBuses(payload.data);
+    // Match by identifier: the URL the helper sees can differ (secrets are filled in server-side)
+    if (notification === "TFL_ARRIVALS_DATA" && payload.identifier === this.identifier) {
+      this.processBuses(payload.data, payload.error);
       this.scheduleUpdate(this.config.updateInterval);
     }
   },
