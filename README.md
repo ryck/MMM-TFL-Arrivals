@@ -7,6 +7,21 @@ This module gets real time arrival predictions for specific stops using the TfL 
 ![](screenshots/due.png)
 ![](screenshots/late.png)
 
+### Icons
+
+Each arrival shows a [Lucide](https://lucide.dev) icon for its TfL mode:
+
+![](screenshots/icons.png)
+
+| Mode | Icon |
+| --- | --- |
+| `bus` | `bus-front` |
+| `tube` | `train-front-tunnel` |
+| `tram` | `tram-front` |
+| `dlr`, `overground`, `elizabeth-line`, `national-rail` | `train-front` |
+| `river-bus` | `ship` |
+| `cable-car` | `cable-car` |
+
 ## Installation
 
 ```bash
@@ -81,3 +96,4 @@ MagicMirror² sends `config.js` to the browser. With MagicMirror² **2.35.0 or n
 - [Nigel Daniels](https://github.com/nigel-daniels/) for the [MMM-Tube-Status](https://github.com/nigel-daniels/MMM-Tube-Status) module, which I used as reference.
 - [Michael Teeuw](https://github.com/MichMich) for the [MagicMirror²](https://github.com/MagicMirrorOrg/MagicMirror/) framework that made this module possible.
 - [Transport for London](https://tfl.gov.uk) for the guides and information they publish on their API.
+- [Lucide](https://lucide.dev) for the transport icons (ISC License).

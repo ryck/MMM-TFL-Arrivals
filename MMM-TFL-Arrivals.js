@@ -2,6 +2,50 @@
  * By Ricardo Gonzalez https://github.com/ryck/MMM-TFL-Arrivals
  * MIT Licensed.
  */
+/* Transport icons from Lucide (https://lucide.dev), ISC License:
+ *
+ * Copyright (c) 2026 Lucide Icons and Contributors
+ *
+ * Permission to use, copy, modify, and/or distribute this software for any
+ * purpose with or without fee is hereby granted, provided that the above
+ * copyright notice and this permission notice appear in all copies.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+ * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+ * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+ */
+const LUCIDE_ICONS = {
+    "bus-front":
+      '<path d="M4 6 2 7" /><path d="M10 6h4" /><path d="m22 7-2-1" /><rect width="16" height="16" x="4" y="3" rx="2" /><path d="M4 11h16" /><path d="M8 15h.01" /><path d="M16 15h.01" /><path d="M6 19v2" /><path d="M18 21v-2" />',
+    "tram-front":
+      '<rect width="16" height="16" x="4" y="3" rx="2" /><path d="M4 11h16" /><path d="M12 3v8" /><path d="m8 19-2 3" /><path d="m18 22-2-3" /><path d="M8 15h.01" /><path d="M16 15h.01" />',
+    "train-front":
+      '<path d="M8 3.1V7a4 4 0 0 0 8 0V3.1" /><path d="m9 15-1-1" /><path d="m15 15 1-1" /><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z" /><path d="m8 19-2 3" /><path d="m16 19 2 3" />',
+    "train-front-tunnel":
+      '<path d="M2 22V12a10 10 0 1 1 20 0v10" /><path d="M15 6.8v1.4a3 2.8 0 1 1-6 0V6.8" /><path d="M10 15h.01" /><path d="M14 15h.01" /><path d="M10 19a4 4 0 0 1-4-4v-3a6 6 0 1 1 12 0v3a4 4 0 0 1-4 4Z" /><path d="m9 19-2 3" /><path d="m15 19 2 3" />',
+    "ship":
+      '<path d="M12 2v2" /><path d="M12 9.189V13" /><path d="M19 12V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6" /><path d="M19.38 19A11.6 11.6 0 0 0 21 13l-8.188-3.639a2 2 0 0 0-1.624 0L3 13.001a11.6 11.6 0 0 0 2.81 7.76" /><path d="M2 20c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />',
+    "cable-car":
+      '<path d="M10 3h.01" /><path d="M14 2h.01" /><path d="m2 9 20-5" /><path d="M12 12V6.5" /><rect width="16" height="10" x="4" y="12" rx="3" /><path d="M9 12v5" /><path d="M15 12v5" /><path d="M4 17h16" />',
+};
+
+// TfL modeName → Lucide icon
+const MODE_ICONS = {
+  bus: "bus-front",
+  tube: "train-front-tunnel",
+  tram: "tram-front",
+  dlr: "train-front",
+  overground: "train-front",
+  "elizabeth-line": "train-front",
+  "national-rail": "train-front",
+  "river-bus": "ship",
+  "cable-car": "cable-car",
+};
+
 Module.register("MMM-TFL-Arrivals", {
   defaults: {
     app_key: "", // Optional: raises TfL's rate limit
@@ -43,7 +87,7 @@ Module.register("MMM-TFL-Arrivals", {
     });
   },
   getStyles: function () {
-    return ["MMM-TFL-Arrivals.css", "font-awesome.css"];
+    return ["MMM-TFL-Arrivals.css"];
   },
   //Define header for module: the configured header, or the stop name if none is set.
   getHeader: function () {
@@ -93,21 +137,12 @@ Module.register("MMM-TFL-Arrivals", {
         //Route name/Number
         const routeCell = document.createElement("td");
         routeCell.className = "route";
-        let icon = "";
-        switch (bus.modeName) {
-          case "bus":
-            routeCell.className += " bus";
-            icon = "fa-bus";
-            break;
-          case "tube":
-            routeCell.className += " tube";
-            icon = "fa-subway";
-            break;
+        if (bus.modeName) {
+          routeCell.className += " " + bus.modeName;
         }
+        const icon = this.createIcon(MODE_ICONS[bus.modeName]);
         if (icon) {
-          const iconElement = document.createElement("i");
-          iconElement.className = `fas ${icon}`;
-          routeCell.appendChild(iconElement);
+          routeCell.appendChild(icon);
         }
         routeCell.append(bus.routeName + " ");
         row.appendChild(routeCell);
@@ -247,6 +282,22 @@ Module.register("MMM-TFL-Arrivals", {
       return "";
     }
     return "?" + new URLSearchParams({ app_key: this.config.app_key });
+  },
+  createIcon: function (name) {
+    if (!LUCIDE_ICONS[name]) {
+      return null;
+    }
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", `lucide lucide-${name}`);
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = LUCIDE_ICONS[name]; // static markup from the table above
+    return svg;
   },
   formatTimestamp: function () {
     return new Date().toLocaleString(config.locale ?? config.language, {
