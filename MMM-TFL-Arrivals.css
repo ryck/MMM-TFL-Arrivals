@@ -1,4 +1,4 @@
-.route {
+.MMM-TFL-Arrivals .route {
   font-size: 75%;
   display: inline-block;
   padding-right: 10px;
@@ -6,7 +6,7 @@
   min-width: 50px;
 }
 
-.dest {
+.MMM-TFL-Arrivals .dest {
   min-width: 175px;
   max-width: 200px;
   overflow: hidden;
@@ -16,22 +16,25 @@
   white-space: nowrap;
 }
 
-.route i {
+.MMM-TFL-Arrivals .route .lucide {
+  width: 1.2em;
+  height: 1.2em;
   margin-right: 5px;
+  vertical-align: -0.25em;
 }
 
-.timeTabled {
+.MMM-TFL-Arrivals .timeTabled {
   text-align: right;
 }
-.due {
+.MMM-TFL-Arrivals .due {
   color: #dc241f;
 }
 
-.late {
+.MMM-TFL-Arrivals .late {
   color: #ffce00;
 }
 
-.busStopName {
+.MMM-TFL-Arrivals .busStopName {
   color: #999;
   font-family: "Roboto Condensed";
   font-size: 15px;
