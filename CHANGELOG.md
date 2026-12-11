@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.6.1] - 2026-12-11
+
+### Fixed
+
+- A stray `%` in the request URL (e.g. a mistyped secret) could throw outside the error handling and crash MagicMirror².
+- An empty or POSIX-style `locale` (e.g. `""`, `"en_GB"`) made the timestamp throw and left the module stuck loading; it now falls back to `language`.
+
 ## [1.6.0] - 2026-12-11
 
 ### Changed
@@ -36,5 +43,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Modernized JavaScript syntax and replaced axios with native `fetch`.
 
+[1.6.1]: https://github.com/ryck/MMM-TFL-Arrivals/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/ryck/MMM-TFL-Arrivals/compare/ac04fe9...v1.6.0
 [1.5.0]: https://github.com/ryck/MMM-TFL-Arrivals/commit/f5ecfa4

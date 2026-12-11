@@ -300,10 +300,27 @@ Module.register("MMM-TFL-Arrivals", {
     return svg;
   },
   formatTimestamp: function () {
-    return new Date().toLocaleString(config.locale ?? config.language, {
+    return new Date().toLocaleString(this.getLocale(), {
       dateStyle: "long",
       timeStyle: "short",
     });
+  },
+  /* getLocale()
+   * MagicMirror² leaves `locale` free-form: skip empty or invalid values (e.g. "", "en_GB")
+   * instead of letting Intl throw a RangeError.
+   */
+  getLocale: function () {
+    for (const candidate of [config.locale, config.language]) {
+      const locale = String(candidate ?? "").replace(/_/g, "-");
+      try {
+        if (locale && Intl.DateTimeFormat.supportedLocalesOf(locale).length) {
+          return locale;
+        }
+      } catch {
+        // invalid tag, try the next candidate
+      }
+    }
+    return undefined;
   },
   /* scheduleUpdate()
    * Schedule next update.

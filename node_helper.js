@@ -9,6 +9,15 @@
 const NodeHelper = require("node_helper");
 const Log = require("logger");
 
+// A stray "%" (e.g. in a mistyped secret) must not throw outside the request's error handling
+const safeDecode = (value) => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
+
 module.exports = NodeHelper.create({
   start: function () {
     Log.log("MMM-TFL-Arrivals helper started ...");
@@ -23,7 +32,7 @@ module.exports = NodeHelper.create({
 
     // MagicMirror² resolves `${SECRET_*}` / `**SECRET_*` placeholders before they reach us;
     // one left over means the environment variable is missing
-    const unresolvedSecret = decodeURIComponent(url).match(
+    const unresolvedSecret = safeDecode(url).match(
       /\$\{(SECRET_[^}]+)\}|\*\*(SECRET_[^*]+)\*\*/,
     );
     if (unresolvedSecret) {
