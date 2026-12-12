@@ -1,6 +1,6 @@
 {
   "name": "mmm-tfl-arrivals",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "MagicMirror² module to get arrivals predictions using TfL API.",
   "type": "commonjs",
   "repository": {
